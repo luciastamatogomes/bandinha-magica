@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bandinha Mágica - Sons e Cores</title>
+    <!-- Tailwind CSS para estilização moderna e lúdica -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fontes lúdicas do Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #FFF5F5 0%, #F0F4FF 100%);
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            /* Remove o delay de toque no mobile e o highlight azul */
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Previne o scroll de "pull-to-refresh" no mobile ao chacoalhar ou arrastar */
+        html, body {
+            overscroll-behavior-y: contain;
+        }
+
+        .bounce-kids:active {
+            transform: scale(0.92);
+        }
+
+        /* Animação para simulação visual de som */
+        @keyframes sound-pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.3); opacity: 0.4; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        .pulse-ring {
+            animation: sound-pulse 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Animação para o timer */
+        @keyframes timer-beat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+        .timer-active {
+            animation: timer-beat 1s infinite;
+        }
+
+        /* Custom scrollbar para o xilofone em telas muito pequenas */
+        .custom-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #FFB0B0;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen overflow-x-hidden pb-8 select-none">
+
+    <!-- Ondas Sonoras Flutuantes de Fundo (Simuladores Visuais de Som Ambiente) -->
+    <div id="ambient-sound-container" class="fixed inset-0 pointer-events-none z-0 overflow-hidden"></div>
+
+    <!-- CABEÇALHO INTERATIVO (Elemento 1 e 2 - Otimizados para caber em telas estreitas) -->
+    <header class="relative z-10 max-w-6xl mx-auto px-4 pt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="w-full sm:w-auto flex items-center gap-3 bg-white/90 backdrop-blur-md p-3 rounded-2xl shadow-md border-2 border-yellow-300">
+            <!-- Elemento 1: Mascote Interativo -->
+            <button id="mascot-btn" class="text-4xl sm:text-5xl hover:rotate-12 transition-transform duration-300 active:scale-90 focus:outline-none" title="Clique em mim para rir!">
+                🦁
+            </button>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500">
+                    Bandinha Mágica!
+                </h1>
+                <p class="text-gray-600 text-[11px] sm:text-xs">Sons, cores e ritmos para bebês! 🎵</p>
+            </div>
+        </div>
+
+        <div class="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2">
+            <!-- Elemento 2: Modo de Cores Alternativo -->
+            <button id="mode-toggle" class="flex-1 sm:flex-initial bg-gradient-to-r from-yellow-400 to-orange-400 text-white font-bold py-2 px-3 rounded-xl shadow-md text-xs flex items-center justify-center gap-1.5 bounce-kids">
+                <span id="mode-icon">☀️</span> <span id="mode-text">Dia</span>
+            </button>
+
+            <!-- Elemento 3: Seletor de Tom -->
+            <div class="bg-white/95 p-1 rounded-xl shadow-md border border-purple-300 flex items-center gap-0.5">
+                <span class="text-[10px] font-bold text-purple-600 px-1.5">Tom:</span>
+                <button id="pitch-low" class="px-1.5 py-1 bg-purple-100 text-purple-700 rounded-lg text-[10px] font-bold">Grave</button>
+                <button id="pitch-normal" class="px-1.5 py-1 bg-purple-500 text-white rounded-lg text-[10px] font-bold">Médio</button>
+                <button id="pitch-high" class="px-1.5 py-1 bg-purple-100 text-purple-700 rounded-lg text-[10px] font-bold">Agudo</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- PAINEL CENTRAL (Sempre 1 coluna no mobile, 3 colunas no desktop) -->
+    <section class="relative z-10 max-w-6xl mx-auto px-4 mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+        
+        <!-- Elemento 4: Scoreboard Dinâmico (Explorômetro Musical) -->
+        <div class="bg-white/90 p-4 rounded-2xl shadow-md border-2 border-emerald-400 flex flex-col justify-between">
+            <div class="flex justify-between items-center mb-1.5">
+                <span class="text-emerald-700 font-bold text-sm flex items-center gap-1">✨ Pontos da Música</span>
+                <span id="score-val" class="bg-emerald-100 text-emerald-800 text-lg font-black px-3 py-0.5 rounded-full border border-emerald-300">0</span>
+            </div>
+            <div class="w-full bg-gray-200 h-4 rounded-full overflow-hidden border border-emerald-300 relative">
+                <div id="score-bar" class="bg-gradient-to-r from-emerald-400 to-teal-400 h-full w-0 transition-all duration-300"></div>
+                <span class="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-emerald-900">Nível do Ritmo</span>
+            </div>
+            <p id="achievement-text" class="text-[10px] text-emerald-600 mt-1 italic text-center font-medium">Toque nos instrumentos para pontuar!</p>
+        </div>
+
+        <!-- Elemento 5: O Timer Animado "Estátua!" (Perfeito para brincadeiras dinâmicas no celular) -->
+        <div class="bg-white/90 p-4 rounded-2xl shadow-md border-2 border-pink-400 flex flex-col justify-between">
+            <div class="flex justify-between items-center mb-1.5">
+                <span class="text-pink-700 font-bold text-sm flex items-center gap-1">⏱️ Brincar de Estátua</span>
+                <span id="timer-display" class="bg-pink-100 text-pink-800 text-sm font-bold px-2 py-0.5 rounded-full">Pronto!</span>
+            </div>
+            <div class="flex items-center justify-center gap-2">
+                <button id="start-timer-btn" class="bg-pink-500 text-white font-bold py-1 px-3 rounded-lg text-xs border-b-2 border-pink-700 active:border-b-0 transition-all bounce-kids">
+                    Iniciar!
+                </button>
+                <div id="timer-indicator" class="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-xs">💤</div>
+            </div>
+            <p id="timer-instructions" class="text-[9px] text-center text-pink-500 mt-1.5 font-medium">Dance quando a música tocar, estátua quando parar!</p>
+        </div>
+
+        <!-- Elemento 6: Metrônomo Visual (Ritmo para bebês baterem palminhas) -->
+        <div class="bg-white/90 p-4 rounded-2xl shadow-md border-2 border-blue-400 flex flex-col justify-between">
+            <div class="flex justify-between items-center mb-1.5">
+                <span class="text-blue-700 font-bold text-sm flex items-center gap-1">🥁 Batida de Fundo (Metrônomo)</span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="metronome-toggle" class="sr-only peer">
+                    <div class="w-9 h-5 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                </label>
+            </div>
+            <div class="flex justify-around items-center my-1">
+                <div id="metro-light-1" class="w-4 h-4 rounded-full bg-gray-300 border border-gray-400"></div>
+                <div id="metro-light-2" class="w-4 h-4 rounded-full bg-gray-300 border border-gray-400"></div>
+                <div id="metro-light-3" class="w-4 h-4 rounded-full bg-gray-300 border border-gray-400"></div>
+                <div id="metro-light-4" class="w-4 h-4 rounded-full bg-gray-300 border border-gray-400"></div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-[9px] text-blue-600 font-bold">Lento</span>
+                <input type="range" id="metro-speed" min="50" max="180" value="100" class="w-full h-1.5 bg-blue-100 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                <span class="text-[9px] text-blue-600 font-bold">Rápido</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- PALCO DOS INSTRUMENTOS (Grade altamente responsiva para dedinhos) -->
+    <main class="relative z-10 max-w-6xl mx-auto px-4 mt-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- LADO ESQUERDO: XILOFONE MÁGICO (Otimizado com rolagem horizontal em telas ultra-pequenas se necessário) -->
+        <div class="lg:col-span-7 bg-white/95 p-4 sm:p-5 rounded-3xl shadow-xl border-2 border-yellow-400 flex flex-col justify-between">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-lg sm:text-xl font-black text-yellow-600 flex items-center gap-1.5">🌈 Xilofone Arco-Íris</h2>
+                <span class="text-[10px] bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full font-bold">Deslize e Toque</span>
+            </div>
+
+            <!-- Xilofone com suporte a rolagem em telas menores que 375px para evitar teclas microscópicas -->
+            <div class="overflow-x-auto custom-scroll pb-2">
+                <div class="flex h-56 sm:h-72 items-stretch gap-1.5 sm:gap-2 bg-yellow-50 p-2 sm:p-3 rounded-2xl border border-dashed border-yellow-300 min-w-[320px]">
+                    <!-- Tecla 1: Dó (Vermelho) -->
+                    <button data-note="261.63" data-color="#EF4444" class="xylo-key flex-1 bg-red-500 hover:bg-red-400 active:bg-red-300 text-white font-bold flex flex-col justify-end pb-3 items-center rounded-xl shadow border-b-4 border-red-700 active:border-b-0 bounce-kids">
+                        <span class="bg-white text-red-500 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-xs font-bold shadow mb-1">C</span>
+                        <span class="text-[9px] sm:text-xs opacity-90">Dó</span>
+                    </button>
+                    <!-- Tecla 2: Ré (Laranja) -->
+                    <button data-note="293.66" data-color="#F97316" class="xylo-key flex-1 bg-orange-500 hover:bg-orange-400 active:bg-orange-300 text-white font-bold flex flex-col justify-end pb-3 items-center rounded-xl shadow border-b-4 border-orange-700 active:border-b-0 bounce-kids mt-1 mb-1">
+                        <span class="bg-white text-orange-500 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-xs font-bold shadow mb-1">D</span>
+                        <span class="text-[9px] sm:text-xs opacity-90">Ré</span>
+                    </button>
+                    <!-- Tecla 3: Mi (Amarelo) -->
+                    <button data-note="329.63" data-color="#EAB308" class="xylo-key flex-1 bg-yellow-500 hover:bg-yellow-400 active:bg-yellow-300 text-white font-bold flex flex-col justify-end pb-3 items-center rounded-xl shadow border-b-4 border-yellow-700 active:border-b-0 bounce-kids mt-2 mb-2">
+                        <span class="bg-white text-yellow-500 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-xs font-bold shadow mb-1">E</span>
+                        <span class="text-[9px] sm:text-xs opacity-90">Mi</span>
+                    </button>
+                    <!-- Tecla 4: Fá (Verde) -->
+                    <button data-note="349.23" data-color="#22C55E" class="xylo-key flex-1 bg-green-500 hover:bg-green-400 active:bg-green-300 text-white font-bold flex flex-col justify-end pb-3 items-center rounded-xl shadow border-b-4 border-green-700 active:border-b-0 bounce-kids mt-3 mb-3">
+                        <span class="bg-white text-green-500 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-xs font-bold shadow mb-1">F</span>
+                        <span class="text-[9px] sm:text-xs opacity-90">Fá</span>
+                    </button>
+                    <!-- Tecla 5: Sol (Ciano) -->
+                    <button data-note="392.00" data-color="#06B6D4" class="xylo-key flex-1 bg-cyan-500 hover:bg-cyan-400 active:bg-cyan-300 text-white font-bold flex flex-col justify-end pb-3 items-center rounded-xl shadow border-b-4 border-cyan-700 active:border-b-0 bounce-kids mt-4 mb-4">
+                        <span class="bg-white text-cyan-500 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-xs font-bold shadow mb-1">G</span>
+                        <span class="text-[9px] sm:text-xs opacity-90">Sol</span>
+                    </button>
+                    <!-- Tecla 6: Lá (Azul) -->
+                    <button data-note="440.00" data-color="#3B82F6" class="xylo-key flex-1 bg-blue-500 hover:bg-blue-400 active:bg-blue-300 text-white font-bold flex flex-col justify-end pb-3 items-center rounded-xl shadow border-b-4 border-blue-700 active:border-b-0 bounce-kids mt-5 mb-5">
+                        <span class="bg-white text-blue-500 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-xs font-bold shadow mb-1">A</span>
+                        <span class="text-[9px] sm:text-xs opacity-90">Lá</span>
+                    </button>
+                    <!-- Tecla 7: Si (Roxo) -->
+                    <button data-note="493.88" data-color="#8B5CF6" class="xylo-key flex-1 bg-purple-500 hover:bg-purple-400 active:bg-purple-300 text-white font-bold flex flex-col justify-end pb-3 items-center rounded-xl shadow border-b-4 border-purple-700 active:border-b-0 bounce-kids mt-6 mb-6">
+                        <span class="bg-white text-purple-500 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-xs font-bold shadow mb-1">B</span>
+                        <span class="text-[9px] sm:text-xs opacity-90">Si</span>
+                    </button>
+                    <!-- Tecla 8: Dó2 (Rosa) -->
+                    <button data-note="523.25" data-color="#EC4899" class="xylo-key flex-1 bg-pink-500 hover:bg-pink-400 active:bg-pink-300 text-white font-bold flex flex-col justify-end pb-3 items-center rounded-xl shadow border-b-4 border-pink-700 active:border-b-0 bounce-kids mt-7 mb-7">
+                        <span class="bg-white text-pink-500 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-xs font-bold shadow mb-1">C2</span>
+                        <span class="text-[9px] sm:text-xs opacity-90">Dó</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chaveador de som -->
+            <div class="mt-3 flex flex-wrap gap-1.5 justify-center bg-gray-100 p-1.5 rounded-xl">
+                <span class="text-[11px] font-bold text-gray-500 flex items-center mr-1">Som:</span>
+                <button id="sound-metal" class="px-2.5 py-1 bg-yellow-500 text-white rounded-lg font-bold shadow text-[10px] transition-colors">🔔 Metal</button>
+                <button id="sound-wood" class="px-2.5 py-1 bg-yellow-100 text-yellow-800 hover:bg-yellow-200 rounded-lg font-bold text-[10px] transition-colors">🪵 Madeira</button>
+            </div>
+        </div>
+
+        <!-- LADO DIREITO: BATERIA DO LEÃOZINHO -->
+        <div class="lg:col-span-5 bg-white/95 p-4 sm:p-5 rounded-3xl shadow-xl border-2 border-orange-400 flex flex-col justify-between">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-lg sm:text-xl font-black text-orange-600 flex items-center gap-1.5">🥁 Bateria Alegre</h2>
+                <span class="text-[10px] bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full font-bold">Toque nos Tambores</span>
+            </div>
+
+            <!-- Tambores dispostos em grade 2x2 perfeitamente clicáveis em qualquer celular -->
+            <div class="grid grid-cols-2 gap-3 my-1">
+                <!-- Prato de Condução -->
+                <button id="drum-cymbal" class="h-24 sm:h-28 bg-amber-300 hover:bg-amber-200 border-b-4 border-amber-500 rounded-full flex flex-col items-center justify-center text-white font-bold relative active:border-b-0 bounce-kids">
+                    <span class="text-3xl">📀</span>
+                    <span class="text-xs font-black text-amber-850">Prato</span>
+                </button>
+
+                <!-- Tom-Tom -->
+                <button id="drum-tom" class="h-24 sm:h-28 bg-sky-400 hover:bg-sky-300 border-b-4 border-sky-600 rounded-2xl flex flex-col items-center justify-center text-white font-bold relative active:border-b-0 bounce-kids">
+                    <span class="text-3xl">🔵</span>
+                    <span class="text-xs font-black text-sky-950">Tom-Tom</span>
+                </button>
+
+                <!-- Caixa de Ritmo -->
+                <button id="drum-snare" class="h-24 sm:h-28 bg-red-400 hover:bg-red-300 border-b-4 border-red-600 rounded-2xl flex flex-col items-center justify-center text-white font-bold relative active:border-b-0 bounce-kids">
+                    <span class="text-3xl">🔴</span>
+                    <span class="text-xs font-black text-red-950">Caixinha</span>
+                </button>
+
+                <!-- Bumbo Gigante -->
+                <button id="drum-kick" class="h-24 sm:h-28 bg-purple-500 hover:bg-purple-400 border-b-4 border-purple-700 rounded-full flex flex-col items-center justify-center text-white font-bold relative active:border-b-0 bounce-kids">
+                    <span class="text-4xl">🟣</span>
+                    <span class="text-xs font-black text-purple-100">Bumbo</span>
+                </button>
+            </div>
+
+            <!-- Modo Auto-Bateria -->
+            <button id="auto-drum-btn" class="mt-3 bg-gradient-to-r from-orange-400 to-red-500 text-white font-bold py-2 px-3 rounded-xl shadow border-b-2 border-red-700 active:border-b-0 transition-all text-[11px] flex items-center justify-center gap-1.5 bounce-kids">
+                <span>🤖 Auto-Batidinha</span> <span id="auto-drum-status" class="bg-white/30 px-1.5 py-0.2 rounded-full">Desligado</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- ÁREA EXTRA DE BRINQUEDOS SENSORIAIS (Ideal para bebês de 0 a 3 anos em telas touch) -->
+    <section class="relative z-10 max-w-6xl mx-auto px-4 mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+        
+        <!-- Elemento 15: Chocalho Sensorial (Mexe ao tocar rápido no celular ou passar o mouse) -->
+        <div class="bg-gradient-to-br from-emerald-100 to-teal-500 p-5 rounded-3xl shadow-lg border-2 border-white flex flex-col items-center justify-center text-center text-white min-h-[170px] cursor-pointer" id="shaker-toy">
+            <div id="shaker-icon" class="text-5xl mb-2 transition-transform duration-100">🪇</div>
+            <h3 class="font-extrabold text-base">Chocalho de Areia</h3>
+            <p class="text-[10px] opacity-90 mt-0.5 leading-tight">Toque rápido ou deslize para chacoalhar!</p>
+            <div class="mt-2 bg-emerald-900/20 px-2.5 py-0.5 rounded-full text-[10px] font-bold" id="shaker-counter">Chacoalhadas: 0</div>
+        </div>
+
+        <!-- Elemento 16: Painel dos Bichinhos Cantores -->
+        <div class="bg-gradient-to-br from-indigo-100 to-indigo-500 p-5 rounded-3xl shadow-lg border-2 border-white flex flex-col justify-between min-h-[170px]">
+            <div class="text-center text-indigo-950">
+                <h3 class="font-extrabold text-base">Sons da Fazendinha</h3>
+                <p class="text-[10px] opacity-90">Animais que cantam notas!</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-2">
+                <!-- Pintinho -->
+                <button data-animal="chick" data-note="392.00" class="animal-btn bg-yellow-100 hover:bg-yellow-200 p-2.5 rounded-xl text-2xl shadow active:scale-90 bounce-kids relative flex items-center justify-center">
+                    🐥 <span class="absolute bottom-0.5 right-1 text-[8px] font-black text-yellow-800">Sol</span>
+                </button>
+                <!-- Vaquinha -->
+                <button data-animal="cow" data-note="261.63" class="animal-btn bg-amber-100 hover:bg-amber-200 p-2.5 rounded-xl text-2xl shadow active:scale-90 bounce-kids relative flex items-center justify-center">
+                    🐮 <span class="absolute bottom-0.5 right-1 text-[8px] font-black text-amber-800">Dó</span>
+                </button>
+                <!-- Gatinho -->
+                <button data-animal="cat" data-note="329.63" class="animal-btn bg-pink-100 hover:bg-pink-200 p-2.5 rounded-xl text-2xl shadow active:scale-90 bounce-kids relative flex items-center justify-center">
+                    🐱 <span class="absolute bottom-0.5 right-1 text-[8px] font-black text-pink-800">Mi</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Elemento 17: Gravador Mágico Simples -->
+        <div class="bg-gradient-to-br from-rose-100 to-rose-400 p-5 rounded-3xl shadow-lg border-2 border-white flex flex-col justify-between min-h-[170px]">
+            <div class="text-center text-rose-950">
+                <h3 class="font-extrabold text-base">Gravador Infantil</h3>
+                <p class="text-[10px] opacity-90">Grave suas notas e escute depois!</p>
+            </div>
+            
+            <div class="flex justify-center gap-1.5 my-2">
+                <button id="rec-btn" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-full font-bold text-[10px] flex items-center gap-1 shadow bounce-kids">
+                    <span class="w-2 h-2 bg-white rounded-full animate-ping" id="rec-dot"></span> GRAVAR
+                </button>
+                <button id="play-btn" class="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-full font-bold text-[10px] flex items-center gap-1 shadow opacity-50 cursor-not-allowed bounce-kids" disabled>
+                    ▶️ OUVIR
+                </button>
+            </div>
+
+            <div class="text-center">
+                <span id="rec-status" class="text-[9px] bg-rose-200/50 text-rose-900 px-2 py-0.5 rounded-full font-bold">Vazio</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- QUADRO DE INFORMAÇÕES EDUCACIONAIS PARA PAIS E PROFESSORES -->
+    <footer class="relative z-10 max-w-6xl mx-auto px-4 mt-6">
+        <div class="bg-white/80 backdrop-blur-md p-4 sm:p-5 rounded-3xl shadow-md border border-dashed border-purple-300">
+            <h3 class="text-sm font-bold text-purple-950 mb-1">💡 Para os Pais ou Educadores:</h3>
+            <p class="text-xs text-gray-700 leading-relaxed">
+                Este painel de exploração de 0 a 6 anos ativa canais sensoriais simultâneos. Cada nota gera uma onda colorida associada à sua frequência natural, ajudando no desenvolvimento precoce e estimulação lógica-musical da criança no tablet ou celular!
+            </p>
+        </div>
+    </footer>
+
+    <!-- SISTEMA DE JOGO, ÁUDIO SINTETIZADO E ANIMAÇÕES VISUAIS -->
+    <script>
+        // --- 1. CONFIGURAÇÃO E CRIAÇÃO DA API DE ÁUDIO WEB ---
+        let audioCtx = null;
+        let pitchMultiplier = 1.0; 
+        let instrumentType = 'sine'; 
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Sintetizador de sons de Teclas (Xilofone / Instrumentos Melódicos)
+        function playNote(frequency, color) {
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const adjustedFreq = frequency * pitchMultiplier;
+            osc.frequency.setValueAtTime(adjustedFreq, audioCtx.currentTime);
+
+            if (instrumentType === 'sine') {
+                osc.type = 'sine';
+                gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.0);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 1.0);
+            } else {
+                osc.type = 'triangle';
+                gain.gain.setValueAtTime(0.6, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.25);
+            }
+
+            // Ativar efeitos visuais de onda
+            createVisualSoundWave(color);
+            addPoints(10);
+            
+            // Adicionar à gravação se estiver ativo
+            if (isRecording) {
+                recordedNotes.push({
+                    type: 'note',
+                    frequency: frequency,
+                    color: color,
+                    time: Date.now() - recordingStartTime
+                });
+            }
+        }
+
+        // Sintetizador de bateria (Bumbo, Caixa, Prato, Tom)
+        function playDrum(type) {
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            let color = '#FFF';
+
+            if (type === 'kick') {
+                osc.frequency.setValueAtTime(130, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                gain.gain.setValueAtTime(0.9, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                osc.type = 'sine';
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.25);
+                color = '#A855F7'; 
+            } 
+            else if (type === 'snare') {
+                osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(70, audioCtx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.18);
+                osc.type = 'triangle';
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+                color = '#EF4444'; 
+            }
+            else if (type === 'tom') {
+                osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(35, audioCtx.currentTime + 0.22);
+                gain.gain.setValueAtTime(0.7, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.22);
+                osc.type = 'sine';
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.22);
+                color = '#38BDF8'; 
+            }
+            else if (type === 'cymbal') {
+                osc.frequency.setValueAtTime(8000, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.8);
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.8);
+                osc.type = 'sawtooth';
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.8);
+                color = '#FCD34D'; 
+            }
+
+            createVisualSoundWave(color);
+            addPoints(15);
+
+            if (isRecording) {
+                recordedNotes.push({
+                    type: 'drum',
+                    drumType: type,
+                    time: Date.now() - recordingStartTime
+                });
+            }
+        }
+
+        // --- 2. SISTEMA DE ANIMAÇÃO DE SONS VISUAIS ---
+        const ambientSoundContainer = document.getElementById('ambient-sound-container');
+
+        function createVisualSoundWave(color) {
+            const circle = document.createElement('div');
+            circle.className = 'absolute rounded-full border-4 sm:border-8 pointer-events-none pulse-ring';
+            
+            const size = Math.random() * 120 + 80;
+            const x = Math.random() * (window.innerWidth - size);
+            const y = Math.random() * (window.innerHeight - size);
+
+            circle.style.width = `${size}px`;
+            circle.style.height = `${size}px`;
+            circle.style.left = `${x}px`;
+            circle.style.top = `${y}px`;
+            circle.style.borderColor = color;
+            circle.style.boxShadow = `0 0 20px ${color}`;
+
+            ambientSoundContainer.appendChild(circle);
+
+            setTimeout(() => {
+                circle.remove();
+            }, 700);
+        }
+
+        // --- 3. PONTUAÇÃO DINÂMICA ---
+        let score = 0;
+        const scoreVal = document.getElementById('score-val');
+        const scoreBar = document.getElementById('score-bar');
+        const achievementText = document.getElementById('achievement-text');
+
+        const achievements = [
+            { limit: 0, text: "Explore e toque para criar sua primeira música! 🐣" },
+            { limit: 100, text: "Bebê Ritmo! Você está fazendo um ótimo trabalho! 🐥" },
+            { limit: 300, text: "Alegria Musical! Mais rápido e divertido! 🦊" },
+            { limit: 600, text: "Pequeno Maestro! Que som lindo você faz! 🦁" },
+            { limit: 1000, text: "Estrela do Rock Infantil! Super Músico! 🌟🦄" }
+        ];
+
+        function addPoints(points) {
+            score += points;
+            scoreVal.textContent = score;
+            
+            const percentage = Math.min((score / 1000) * 100, 100);
+            scoreBar.style.width = `${percentage}%`;
+
+            for (let i = achievements.length - 1; i >= 0; i--) {
+                if (score >= achievements[i].limit) {
+                    achievementText.textContent = achievements[i].text;
+                    break;
+                }
+            }
+        }
+
+        // --- 4. SELETOR DE TONALIDADE ---
+        const pitchLowBtn = document.getElementById('pitch-low');
+        const pitchNormalBtn = document.getElementById('pitch-normal');
+        const pitchHighBtn = document.getElementById('pitch-high');
+
+        function updatePitchSelection(activeBtn, multiplier) {
+            [pitchLowBtn, pitchNormalBtn, pitchHighBtn].forEach(b => {
+                b.className = "px-1.5 py-1 bg-purple-100 text-purple-700 rounded-lg text-[10px] font-bold";
+            });
+            activeBtn.className = "px-1.5 py-1 bg-purple-500 text-white rounded-lg text-[10px] font-bold";
+            pitchMultiplier = multiplier;
+        }
+
+        // Ouvindo múltiplos eventos de toque e clique sem delay
+        ['click', 'touchstart'].forEach(evt => {
+            pitchLowBtn.addEventListener(evt, (e) => { e.preventDefault(); updatePitchSelection(pitchLowBtn, 0.5); });
+            pitchNormalBtn.addEventListener(evt, (e) => { e.preventDefault(); updatePitchSelection(pitchNormalBtn, 1.0); });
+            pitchHighBtn.addEventListener(evt, (e) => { e.preventDefault(); updatePitchSelection(pitchHighBtn, 2.0); });
+        });
+
+        // --- 5. ALTERNAR TIPO DE INSTRUMENTO ---
+        const soundMetalBtn = document.getElementById('sound-metal');
+        const soundWoodBtn = document.getElementById('sound-wood');
+
+        function setSoundType(type) {
+            if (type === 'metal') {
+                instrumentType = 'sine';
+                soundMetalBtn.className = "px-2.5 py-1 bg-yellow-500 text-white rounded-lg font-bold shadow text-[10px] transition-colors";
+                soundWoodBtn.className = "px-2.5 py-1 bg-yellow-100 text-yellow-800 hover:bg-yellow-200 rounded-lg font-bold text-[10px] transition-colors";
+            } else {
+                instrumentType = 'triangle';
+                soundWoodBtn.className = "px-2.5 py-1 bg-yellow-500 text-white rounded-lg font-bold shadow text-[10px] transition-colors";
+                soundMetalBtn.className = "px-2.5 py-1 bg-yellow-100 text-yellow-800 hover:bg-yellow-200 rounded-lg font-bold text-[10px] transition-colors";
+            }
+        }
+
+        ['click', 'touchstart'].forEach(evt => {
+            soundMetalBtn.addEventListener(evt, (e) => { e.preventDefault(); setSoundType('metal'); });
+            soundWoodBtn.addEventListener(evt, (e) => { e.preventDefault(); setSoundType('wood'); });
+        });
+
+        // --- 6. MODO SOL E MODO NOITE ---
+        const modeToggle = document.getElementById('mode-toggle');
+        const modeIcon = document.getElementById('mode-icon');
+        const modeText = document.getElementById('mode-text');
+        let isNightMode = false;
+
+        function toggleTheme() {
+            isNightMode = !isNightMode;
+            if (isNightMode) {
+                document.body.style.background = "linear-gradient(135deg, #1E1B4B 0%, #311042 100%)";
+                modeIcon.textContent = "🌙";
+                modeText.textContent = "Lofi Noite";
+                modeToggle.className = "flex-1 sm:flex-initial bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-2 px-3 rounded-xl shadow-md text-xs flex items-center justify-center gap-1.5 bounce-kids";
+            } else {
+                document.body.style.background = "linear-gradient(135deg, #FFF5F5 0%, #F0F4FF 100%)";
+                modeIcon.textContent = "☀️";
+                modeText.textContent = "Modo Sol";
+                modeToggle.className = "flex-1 sm:flex-initial bg-gradient-to-r from-yellow-400 to-orange-400 text-white font-bold py-2 px-3 rounded-xl shadow-md text-xs flex items-center justify-center gap-1.5 bounce-kids";
+            }
+            createVisualSoundWave(isNightMode ? '#A855F7' : '#FBBF24');
+        }
+
+        ['click', 'touchstart'].forEach(evt => {
+            modeToggle.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); toggleTheme(); });
+        });
+
+        // --- 7. MASCOTE INTERATIVO ---
+        const mascotBtn = document.getElementById('mascot-btn');
+        const animalFaces = ["🦁", "🐯", "🐼", "🐨", "🐸", "🐹", "🐭"];
+        let faceIndex = 0;
+
+        function changeMascotFace() {
+            faceIndex = (faceIndex + 1) % animalFaces.length;
+            mascotBtn.textContent = animalFaces[faceIndex];
+            
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(550, audioCtx.currentTime + 0.25);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.25);
+            
+            createVisualSoundWave('#10B981');
+            addPoints(5);
+        }
+
+        mascotBtn.addEventListener('click', changeMascotFace);
+        mascotBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            changeMascotFace();
+        });
+
+        // --- 8. MAPEAMENTO DO XILOFONE ---
+        const xyloKeys = document.querySelectorAll('.xylo-key');
+        xyloKeys.forEach(key => {
+            function handleKeyTouch() {
+                const note = parseFloat(key.getAttribute('data-note'));
+                const color = key.getAttribute('data-color');
+                
+                const originalColor = key.style.backgroundColor;
+                key.style.backgroundColor = '#FFFFFF';
+                setTimeout(() => {
+                    key.style.backgroundColor = originalColor;
+                }, 80);
+
+                playNote(note, color);
+            }
+
+            key.addEventListener('click', handleKeyTouch);
+            key.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                handleKeyTouch();
+            });
+        });
+
+        // --- 9. MAPEAMENTO DA BATERIA ---
+        const drumCymbal = document.getElementById('drum-cymbal');
+        const drumTom = document.getElementById('drum-tom');
+        const drumSnare = document.getElementById('drum-snare');
+        const drumKick = document.getElementById('drum-kick');
+
+        [['click', drumCymbal, 'cymbal'], ['touchstart', drumCymbal, 'cymbal'],
+         ['click', drumTom, 'tom'], ['touchstart', drumTom, 'tom'],
+         ['click', drumSnare, 'snare'], ['touchstart', drumSnare, 'snare'],
+         ['click', drumKick, 'kick'], ['touchstart', drumKick, 'kick']].forEach(([evt, el, type]) => {
+            el.addEventListener(evt, (e) => {
+                e.preventDefault();
+                playDrum(type);
+            });
+         });
+
+        // --- 10. AUTO-BATERIA (RITMO AUTOMÁTICO) ---
+        const autoDrumBtn = document.getElementById('auto-drum-btn');
+        const autoDrumStatus = document.getElementById('auto-drum-status');
+        let autoDrumInterval = null;
+        let drumStep = 0;
+
+        function toggleAutoDrum() {
+            if (autoDrumInterval) {
+                clearInterval(autoDrumInterval);
+                autoDrumInterval = null;
+                autoDrumStatus.textContent = "Desligado";
+                autoDrumStatus.className = "bg-white/30 px-1.5 py-0.2 rounded-full";
+            } else {
+                autoDrumStatus.textContent = "TOCANDO!";
+                autoDrumStatus.className = "bg-green-500 text-white px-1.5 py-0.2 rounded-full animate-bounce";
+                
+                autoDrumInterval = setInterval(() => {
+                    if (drumStep % 4 === 0) {
+                        playDrum('kick');
+                    } else if (drumStep % 4 === 2) {
+                        playDrum('snare');
+                    } else {
+                        playDrum('cymbal');
+                    }
+                    drumStep = (drumStep + 1) % 8;
+                }, 400); 
+            }
+        }
+
+        autoDrumBtn.addEventListener('click', toggleAutoDrum);
+        autoDrumBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            toggleAutoDrum();
+        });
+
+        // --- 11. METRÔNOMO VISUAL E SONORO ---
+        const metroToggle = document.getElementById('metronome-toggle');
+        const metroSpeed = document.getElementById('metro-speed');
+        const lights = [
+            document.getElementById('metro-light-1'),
+            document.getElementById('metro-light-2'),
+            document.getElementById('metro-light-3'),
+            document.getElementById('metro-light-4')
+        ];
+        let metroInterval = null;
+        let currentLight = 0;
+
+        function playMetronomeTick() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.frequency.setValueAtTime(currentLight === 0 ? 1100 : 700, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+            osc.type = 'triangle';
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.06);
+
+            lights.forEach((light, idx) => {
+                if (idx === currentLight) {
+                    light.className = `w-4 h-4 rounded-full ${idx === 0 ? 'bg-red-500 border-red-700' : 'bg-blue-500 border-blue-700'}`;
+                } else {
+                    light.className = "w-4 h-4 rounded-full bg-gray-300 border border-gray-400";
+                }
+            });
+
+            currentLight = (currentLight + 1) % 4;
+        }
+
+        function restartMetronome() {
+            if (metroInterval) clearInterval(metroInterval);
+            if (metroToggle.checked) {
+                const bpm = parseInt(metroSpeed.value);
+                const intervalMs = (60 / bpm) * 1000;
+                metroInterval = setInterval(playMetronomeTick, intervalMs);
+            }
+        }
+
+        metroToggle.addEventListener('change', () => {
+            if (metroToggle.checked) {
+                restartMetronome();
+            } else {
+                if (metroInterval) {
+                    clearInterval(metroInterval);
+                    metroInterval = null;
+                }
+                lights.forEach(light => {
+                    light.className = "w-4 h-4 rounded-full bg-gray-300 border border-gray-400";
+                });
+                currentLight = 0;
+            }
+        });
+
+        metroSpeed.addEventListener('input', restartMetronome);
+
+        // --- 12. BRINQUEDO DE CHOCALHO SENSORIAL ---
+        const shakerToy = document.getElementById('shaker-toy');
+        const shakerIcon = document.getElementById('shaker-icon');
+        const shakerCounter = document.getElementById('shaker-counter');
+        let shakeCount = 0;
+
+        function triggerShake() {
+            shakeCount++;
+            shakerCounter.textContent = `Chacoalhadas: ${shakeCount}`;
+            
+            shakerIcon.style.transform = `rotate(${Math.sin(shakeCount) * 35}deg) scale(1.15)`;
+            setTimeout(() => {
+                shakerIcon.style.transform = `rotate(0deg) scale(1)`;
+            }, 80);
+
+            initAudio();
+            const bufferSize = audioCtx.sampleRate * 0.12; 
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+
+            const noiseNode = audioCtx.createBufferSource();
+            noiseNode.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 3200;
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+
+            noiseNode.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            noiseNode.start();
+
+            createVisualSoundWave('#10B981');
+            addPoints(5);
+        }
+
+        shakerToy.addEventListener('mouseenter', triggerShake);
+        shakerToy.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            triggerShake();
+        });
+
+        // --- 13. SONS DE ANIMAIS DA FAZENDINHA ---
+        const animalBtns = document.querySelectorAll('.animal-btn');
+        animalBtns.forEach(btn => {
+            function triggerAnimalSound() {
+                const note = parseFloat(btn.getAttribute('data-note'));
+                const animal = btn.getAttribute('data-animal');
+                
+                btn.classList.add('scale-110', 'rotate-6');
+                setTimeout(() => {
+                    btn.classList.remove('scale-110', 'rotate-6');
+                }, 180);
+
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.frequency.setValueAtTime(note, audioCtx.currentTime);
+
+                if (animal === 'chick') {
+                    osc.type = 'sine';
+                    osc.frequency.exponentialRampToValueAtTime(note * 1.4, audioCtx.currentTime + 0.18);
+                    gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.18);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.2);
+                } else if (animal === 'cow') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.exponentialRampToValueAtTime(note * 0.75, audioCtx.currentTime + 0.7);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.7);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.75);
+                } else if (animal === 'cat') {
+                    osc.type = 'triangle';
+                    osc.frequency.exponentialRampToValueAtTime(note * 1.25, audioCtx.currentTime + 0.35);
+                    gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.4);
+                }
+
+                createVisualSoundWave('#6366F1');
+                addPoints(20);
+            }
+
+            btn.addEventListener('click', triggerAnimalSound);
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                triggerAnimalSound();
+            });
+        });
+
+        // --- 14. GRAVADOR DE BRINQUEDO MÁGICO ---
+        const recBtn = document.getElementById('rec-btn');
+        const playBtn = document.getElementById('play-btn');
+        const recStatus = document.getElementById('rec-status');
+        const recDot = document.getElementById('rec-dot');
+
+        let isRecording = false;
+        let recordingStartTime = 0;
+        let recordedNotes = [];
+
+        function handleRecording() {
+            if (!isRecording) {
+                isRecording = true;
+                recordedNotes = [];
+                recordingStartTime = Date.now();
+                recBtn.innerHTML = "🔴 PARAR";
+                recStatus.textContent = "Gravando...";
+                recStatus.className = "text-[9px] bg-red-200 text-red-900 px-2 py-0.5 rounded-full font-bold animate-pulse";
+                playBtn.disabled = true;
+                playBtn.className = "px-3 py-1.5 bg-green-600 text-white rounded-full font-bold text-[10px] flex items-center gap-1 shadow opacity-50 cursor-not-allowed bounce-kids";
+            } else {
+                isRecording = false;
+                recBtn.innerHTML = "🎤 GRAVAR";
+                recStatus.textContent = `${recordedNotes.length} Gravados!`;
+                recStatus.className = "text-[9px] bg-green-200 text-green-900 px-2 py-0.5 rounded-full font-bold";
+                
+                if (recordedNotes.length > 0) {
+                    playBtn.disabled = false;
+                    playBtn.className = "px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-full font-bold text-[10px] flex items-center gap-1 shadow bounce-kids";
+                }
+            }
+        }
+
+        recBtn.addEventListener('click', handleRecording);
+        recBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            handleRecording();
+        });
+
+        function handlePlayback() {
+            if (recordedNotes.length === 0) return;
+
+            recStatus.textContent = "Tocando...";
+            playBtn.disabled = true;
+
+            recordedNotes.forEach(event => {
+                setTimeout(() => {
+                    if (event.type === 'note') {
+                        playNote(event.frequency, event.color);
+                    } else if (event.type === 'drum') {
+                        playDrum(event.drumType);
+                    }
+                }, event.time);
+            });
+
+            const lastNoteTime = recordedNotes[recordedNotes.length - 1].time;
+            setTimeout(() => {
+                recStatus.textContent = `${recordedNotes.length} Gravados!`;
+                playBtn.disabled = false;
+            }, lastNoteTime + 800);
+        }
+
+        playBtn.addEventListener('click', handlePlayback);
+        playBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            handlePlayback();
+        });
+
+        // --- 15. DESAFIO RÍTMICO "DANÇA DA ESTÁTUA" (TIMER ANIMADO) ---
+        const startTimerBtn = document.getElementById('start-timer-btn');
+        const timerDisplay = document.getElementById('timer-display');
+        const timerIndicator = document.getElementById('timer-indicator');
+        const timerInstructions = document.getElementById('timer-instructions');
+        
+        let danceTimer = null;
+        let gameStatus = 'idle'; 
+
+        function startDanceGame() {
+            clearInterval(danceTimer);
+            let countdown = 10;
+            gameStatus = 'playing';
+            
+            timerDisplay.textContent = `${countdown}s`;
+            timerDisplay.className = "bg-green-100 text-green-800 text-sm font-bold px-2 py-0.5 rounded-full timer-active";
+            timerIndicator.textContent = "💃";
+            timerIndicator.className = "w-6 h-6 rounded-full bg-green-400 flex items-center justify-center text-xs animate-bounce";
+            timerInstructions.textContent = "TOQUE OS INSTRUMENTOS BEM RÁPIDO!";
+            
+            const gameMusicInterval = setInterval(() => {
+                if (gameStatus === 'playing') {
+                    const randomNotes = [261.63, 329.63, 392.00, 523.25];
+                    const randomNote = randomNotes[Math.floor(Math.random() * randomNotes.length)];
+                    playNote(randomNote, '#F472B6');
+                }
+            }, 600);
+
+            danceTimer = setInterval(() => {
+                countdown--;
+                if (countdown > 0) {
+                    timerDisplay.textContent = `${countdown}s`;
+
+                    if (countdown === 5) {
+                        gameStatus = 'stop';
+                        timerIndicator.textContent = "🛑";
+                        timerIndicator.className = "w-6 h-6 rounded-full bg-red-500 text-white flex items-center justify-center text-xs animate-ping";
+                        timerDisplay.className = "bg-red-100 text-red-800 text-sm font-bold px-2 py-0.5 rounded-full";
+                        timerInstructions.textContent = "ESTÁTUA! Não vale tocar som!";
+                    }
+                } else {
+                    clearInterval(danceTimer);
+                    clearInterval(gameMusicInterval);
+                    gameStatus = 'idle';
+                    timerDisplay.textContent = "Acabou!";
+                    timerDisplay.className = "bg-pink-100 text-pink-800 text-sm font-bold px-2 py-0.5 rounded-full";
+                    timerIndicator.textContent = "🏆";
+                    timerIndicator.className = "w-6 h-6 rounded-full bg-yellow-400 flex items-center justify-center text-xs";
+                    timerInstructions.textContent = "Parabéns, você completou o jogo!";
+                    addPoints(100);
+                }
+            }, 1000);
+        }
+
+        startTimerBtn.addEventListener('click', startDanceGame);
+        startTimerBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startDanceGame();
+        });
+
+    </script>
+</body>
+</html>
